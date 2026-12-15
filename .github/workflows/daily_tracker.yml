@@ -1,0 +1,45 @@
+name: Daily Flight Price Tracker
+
+on:
+  schedule:
+    # Se ejecuta todos los días a las 13:00 UTC (8:00 AM hora Colombia)
+    - cron: "0 13 * * *"
+  # Permite ejecutarlo manualmente desde la pestaña Actions de GitHub cuando quieras
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  track-prices:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run flight price tracker
+        env:
+          AMADEUS_CLIENT_ID: ${{ secrets.AMADEUS_CLIENT_ID }}
+          AMADEUS_CLIENT_SECRET: ${{ secrets.AMADEUS_CLIENT_SECRET }}
+        run: python tracker.py
+
+      - name: Update trend analysis and chart
+        run: python analyze_trends.py
+
+      - name: Commit and push updated data and chart
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add data/flight_prices.csv assets/price_trend.png
+          git diff --quiet && git diff --staged --quiet || (git commit -m "chore: update daily flight prices and trend chart" && git push)

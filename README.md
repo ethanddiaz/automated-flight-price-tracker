@@ -47,5 +47,23 @@ An end-to-end automated data engineering and analytics pipeline that tracks dail
 
 1. **Clone the repository:**
    ```bash
-   git clone [https://github.com/](https://github.com/)<TU-USUARIO>/automated-flight-price-tracker.git
+   git clone [https://github.com/ethanddiaz/automated-flight-price-tracker.git](https://github.com/ethanddiaz/automated-flight-price-tracker.git)
    cd automated-flight-price-tracker
+   ```
+
+2. **Install dependencies:**
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+3. **Configure your SerpApi key (optional — falls back to statistical model if omitted):**
+   ```bash
+   export SERPAPI_KEY="your_serpapi_key_here"
+   ```
+
+4. **Run the pipeline and launch the dashboard locally:**
+   ```bash
+   python tracker.py
+   python analyze_trends.py
+   streamlit run app.py
+   ```

@@ -59,7 +59,7 @@ def seed_initial_history_if_needed(csv_path: str):
 def analyze_and_plot():
     seed_initial_history_if_needed(CSV_PATH)
     df = pd.read_csv(CSV_PATH)
-    df["timestamp_utc"] = pd.to_datetime(df["timestamp_utc"])
+    df["timestamp_utc"] = pd.to_datetime(df["timestamp_utc"], format="mixed", utc=True)
     df["route"] = df["origin"] + " -> " + df["destination"]
     df = df.sort_values(["route", "timestamp_utc"])
 

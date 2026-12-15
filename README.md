@@ -47,7 +47,7 @@ An end-to-end automated data engineering and analytics pipeline that tracks dail
 
 1. **Clone the repository:**
    ```bash
-   git clone [https://github.com/ethanddiaz/automated-flight-price-tracker.git](https://github.com/ethanddiaz/automated-flight-price-tracker.git)
+   git clone https://github.com/ethanddiaz/automated-flight-price-tracker.git
    cd automated-flight-price-tracker
    ```
 

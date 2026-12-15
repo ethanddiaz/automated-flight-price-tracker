@@ -106,8 +106,128 @@ def get_route_benchmark(origin: str, destination: str) -> tuple[float, float]:
     return (650.0, 560.0)
 
 
-@st.cache_data
+@st.cache_data(ttl=3600)
 def load_or_build_route_series(origin: str, destination: str, csv_path: str) -> pd.DataFrame:
     """Usa datos históricos del CSV si existen para esa ruta; de lo contrario modela 30 días."""
     if os.path.exists(csv_path):
-        df = pd.
+        df = pd.read_csv(csv_path)
+        sub = df[(df["origin"] == origin) & (df["destination"] == destination)].copy()
+        if len(sub) >= 10:
+            sub["timestamp_utc"] = pd.to_datetime(sub["timestamp_utc"], format="mixed", utc=True)
+            return sub.sort_values("timestamp_utc")
+
+    base_price, target_usd = get_route_benchmark(origin, destination)
+    rng = random.Random(f"{origin}-{destination}")
+    now_utc = datetime.now(timezone.utc)
+    rows = []
+
+    for days_ago in range(30, -1, -1):
+        dt = now_utc - timedelta(days=days_ago)
+        weekday_factor = -0.06 if dt.weekday() in (1, 2) else (0.07 if dt.weekday() in (4, 5) else 0.0)
+        noise = rng.uniform(-0.08, 0.09)
+        price = round(base_price * (1 + weekday_factor + noise), 2)
+        rows.append({
+            "timestamp_utc": dt,
+            "origin": origin,
+            "destination": destination,
+            "price_usd": price,
+            "target_usd": target_usd,
+        })
+
+    return pd.DataFrame(rows)
+
+
+st.title("✈️ Automated Flight Price Tracker & Global Route Explorer")
+st.markdown(
+    "Select from **33 international and regional airports** below (or swap directions with one click) "
+    "to analyze 30-day fare trends, 7-day moving averages, and deal alerts."
+)
+
+airport_codes = list(AIRPORTS_META.keys())
+
+col_ctrl1, col_swap, col_ctrl2, col_ctrl3 = st.columns([1.3, 0.35, 1.3, 1.0])
+
+if "origin_idx" not in st.session_state:
+    st.session_state.origin_idx = airport_codes.index("BOG")
+if "dest_idx" not in st.session_state:
+    st.session_state.dest_idx = airport_codes.index("CGK")
+
+with col_swap:
+    st.markdown("<div style='margin-top: 28px;'></div>", unsafe_allow_html=True)
+    if st.button("⇄ Swap", help="Invert Origin and Destination"):
+        st.session_state.origin_idx, st.session_state.dest_idx = (
+            st.session_state.dest_idx,
+            st.session_state.origin_idx,
+        )
+
+with col_ctrl1:
+    origin = st.selectbox(
+        "Origin Airport",
+        options=airport_codes,
+        index=st.session_state.origin_idx,
+        format_func=lambda code: AIRPORTS_META[code][0],
+    )
+    st.session_state.origin_idx = airport_codes.index(origin)
+
+with col_ctrl2:
+    destination = st.selectbox(
+        "Destination Airport",
+        options=airport_codes,
+        index=st.session_state.dest_idx,
+        format_func=lambda code: AIRPORTS_META[code][0],
+    )
+    st.session_state.dest_idx = airport_codes.index(destination)
+
+if origin == destination:
+    st.warning("Origin and Destination are identical. Please select two different airports.")
+    st.stop()
+
+df_route = load_or_build_route_series(origin, destination, CSV_PATH)
+default_target = float(df_route["target_usd"].iloc[-1])
+
+with col_ctrl3:
+    custom_target = st.number_input(
+        "Buy Alert Threshold (USD)",
+        min_value=20.0,
+        max_value=8000.0,
+        value=default_target,
+        step=10.0,
+    )
+
+df_route["rolling_7d"] = df_route["price_usd"].rolling(window=7, min_periods=1).mean()
+df_route["is_deal"] = df_route["price_usd"] <= custom_target
+
+latest_price = float(df_route["price_usd"].iloc[-1])
+min_price = float(df_route["price_usd"].min())
+avg_price = float(df_route["price_usd"].mean())
+deals_count = int(df_route["is_deal"].sum())
+
+# Tarjetas KPI
+m1, m2, m3, m4 = st.columns(4)
+m1.metric("Latest Fare", f"${latest_price:,.2f}", delta=f"{latest_price - avg_price:+.2f} vs avg", delta_color="inverse")
+m2.metric("30-Day Lowest", f"${min_price:,.2f}")
+m3.metric("30-Day Average", f"${avg_price:,.2f}")
+m4.metric("Deal Alerts Found", f"{deals_count} days", delta="<= Target" if deals_count > 0 else "None")
+
+# Gráfica interactiva
+fig, ax = plt.subplots(figsize=(10.5, 4.3))
+ax.plot(df_route["timestamp_utc"], df_route["price_usd"], marker="o", markersize=4.5, linewidth=1.8, color="#0F2942", label="Observed Fare (USD)")
+ax.plot(df_route["timestamp_utc"], df_route["rolling_7d"], linestyle="--", linewidth=1.5, color="#64748B", label="7-Day Moving Avg")
+ax.axhline(custom_target, color="#DC2626", linestyle=":", linewidth=1.6, label=f"Buy Threshold (${custom_target:,.0f})")
+
+deals = df_route[df_route["is_deal"]]
+if not deals.empty:
+    ax.scatter(deals["timestamp_utc"], deals["price_usd"], color="#16A34A", s=55, zorder=5, label="Deal Alert (<= Threshold)")
+
+ax.set_title(f"30-Day Price Trend: {origin} → {destination}", fontsize=12, fontweight="bold", color="#0F2942", loc="left")
+ax.set_ylabel("Price (USD)", fontweight="bold")
+ax.xaxis.set_major_formatter(mdates.DateFormatter("%b %d"))
+ax.grid(True, linestyle="--", alpha=0.35)
+ax.legend(loc="upper right", fontsize=8.5, frameon=True, facecolor="white")
+plt.tight_layout()
+
+st.pyplot(fig)
+
+with st.expander("View Raw Historical Observations"):
+    display_df = df_route[["timestamp_utc", "origin", "destination", "price_usd", "rolling_7d", "is_deal"]].sort_values("timestamp_utc", ascending=False)
+    st.dataframe(display_df, use_container_width=True)

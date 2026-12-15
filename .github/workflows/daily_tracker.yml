@@ -30,8 +30,7 @@ jobs:
 
       - name: Run flight price tracker
         env:
-          AMADEUS_CLIENT_ID: ${{ secrets.AMADEUS_CLIENT_ID }}
-          AMADEUS_CLIENT_SECRET: ${{ secrets.AMADEUS_CLIENT_SECRET }}
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
         run: python tracker.py
 
       - name: Update trend analysis and chart

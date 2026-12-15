@@ -69,4 +69,44 @@ def run_tracker() -> None:
     file_exists = os.path.exists(CSV_PATH) and os.path.getsize(CSV_PATH) > 0
 
     now_utc = datetime.now(timezone.utc)
-    timestamp_str = now_utc.strftime("%Y-%
+    timestamp_str = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
+    departure_date = (now_utc + timedelta(days=45)).strftime("%Y-%m-%d")
+
+    with open(CSV_PATH, mode="a", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=CSV_HEADERS)
+        if not file_exists:
+            writer.writeheader()
+
+        for r in ROUTES:
+            origin = r["origin"]
+            destination = r["destination"]
+            target = r["target_usd"]
+
+            real_price = fetch_google_flights_price(origin, destination, departure_date)
+
+            if real_price is not None:
+                price = real_price
+                source = "Google_Flights_SerpApi"
+            else:
+                price = simulate_market_price(r["base_price"], now_utc)
+                source = "Simulated_Market_Model"
+
+            is_deal = price <= target
+
+            writer.writerow({
+                "timestamp_utc": timestamp_str,
+                "route": f"{origin}->{destination}",
+                "origin": origin,
+                "destination": destination,
+                "departure_date": departure_date,
+                "price_usd": price,
+                "target_usd": target,
+                "deal_alert": is_deal,
+                "data_source": source,
+            })
+
+            print(f"[{timestamp_str}] {origin}->{destination} | ${price:.2f} USD | Source: {source} | Deal: {is_deal}")
+
+
+if __name__ == "__main__":
+    run_tracker()

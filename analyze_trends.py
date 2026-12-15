@@ -113,6 +113,8 @@ def analyze_and_plot():
         ax.set_ylabel("Price (USD)", fontsize=9.5, fontweight="bold", color="#334155")
         ax.grid(True, linestyle="--", alpha=0.35)
         ax.legend(loc="upper right", fontsize=8, frameon=True, facecolor="white")
+        import matplotlib.dates as mdates
+        ax.xaxis.set_major_formatter(mdates.DateFormatter("%b %d"))
 
     plt.tight_layout(rect=[0, 0, 1, 0.96])
     output_chart = os.path.join(ASSETS_DIR, "price_trend.png")

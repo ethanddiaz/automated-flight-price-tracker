@@ -95,3 +95,6 @@ timestamp_utc,origin,destination,departure_date,price_usd,target_usd,is_deal,dat
 2026-12-15 00:24:06,BOG,GRU,2027-01-29,449.35,420.0,False,Simulated_Market_Model
 2026-12-15 00:24:06,BOG,CGK,2027-01-29,1189.62,1150.0,False,Simulated_Market_Model
 2026-12-15 00:24:06,MDE,MAD,2027-01-29,700.46,680.0,False,Simulated_Market_Model
+2026-12-15 00:29:24,BOG,GRU,2027-01-29,487.93,420.0,False,Simulated_Market_Model
+2026-12-15 00:29:24,BOG,CGK,2027-01-29,1298.54,1150.0,False,Simulated_Market_Model
+2026-12-15 00:29:24,MDE,MAD,2027-01-29,745.75,680.0,False,Simulated_Market_Model

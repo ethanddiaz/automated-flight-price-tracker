@@ -2,7 +2,7 @@
 
 An end-to-end automated data engineering and analytics pipeline that tracks daily international flight fares from **Google Flights (via SerpApi)**, stores historical time-series observations, computes statistical buy-alert thresholds, and serves an interactive route explorer on **Streamlit Community Cloud**.
 
-🔗 **Live Interactive Dashboard:** [<TU-URL-DE-STREAMLIT>](<TU-URL-DE-STREAMLIT>)
+🔗 **Live Interactive Dashboard:** [https://ed-flight-price-tracker.streamlit.app/](https://ed-flight-price-tracker.streamlit.app/)
 
 ---
 
